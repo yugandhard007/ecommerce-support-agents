@@ -1,7 +1,10 @@
 {
-  "_note": "USD per million tokens, matched by substring of the model id. Check https://aws.amazon.com/bedrock/pricing/ before quoting; update when you change models.",
+  "_note": "USD per million tokens, matched by substring of the model id (first match wins). Anthropic list prices; confirm Bedrock on-demand prices at https://aws.amazon.com/bedrock/pricing/ before quoting.",
   "per_million_tokens_usd": {
+    "claude-sonnet-5-5": {"input": 2.0, "output": 10.0},
+    "claude-sonnet-5": {"input": 2.0, "output": 10.0},
     "claude-sonnet-4-6": {"input": 3.0, "output": 15.0},
+    "claude-haiku-5-5": {"input": 0.1, "output": 0.5},
     "claude-haiku-4-5": {"input": 1.0, "output": 5.0}
   }
 }
