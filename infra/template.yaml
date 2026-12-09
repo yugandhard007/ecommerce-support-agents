@@ -1,0 +1,89 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Front door for the e-commerce support desk: Cognito sign-in, HTTP API with a JWT
+  authorizer, a Lambda that calls the AgentCore runtime, and the DynamoDB table
+  where the agents record returns and cancellations.
+
+Parameters:
+  AgentRuntimeArn:
+    Type: String
+    Default: ""
+    Description: ARN printed by infra/deploy_agentcore.py (leave empty on the first deploy).
+
+Conditions:
+  HasRuntime: !Not [!Equals [!Ref AgentRuntimeArn, ""]]
+
+Resources:
+  ActionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UsernameAttributes: [email]
+      Schema:
+        - {Name: customer_id, AttributeDataType: String, Mutable: false}
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      ReadAttributes: [email, custom:customer_id]
+      WriteAttributes: [email]
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Auth:
+        DefaultAuthorizer: Cognito
+        Authorizers:
+          Cognito:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+              audience: [!Ref UserPoolClient]
+
+  ChatFunction:
+    Type: AWS::Serverless::Function
+    Condition: HasRuntime
+    Properties:
+      CodeUri: lambda/
+      Handler: handler.lambda_handler
+      Runtime: python3.12
+      Architectures: [arm64]
+      Timeout: 120
+      MemorySize: 256
+      Environment:
+        Variables:
+          AGENT_RUNTIME_ARN: !Ref AgentRuntimeArn
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: bedrock-agentcore:InvokeAgentRuntime
+              Resource: [!Ref AgentRuntimeArn, !Sub "${AgentRuntimeArn}/*"]
+      Events:
+        Chat:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: POST
+            Path: /chat
+
+Outputs:
+  ActionsTable: {Value: !Ref ActionsTable}
+  UserPoolId: {Value: !Ref UserPool}
+  UserPoolClientId: {Value: !Ref UserPoolClient}
+  ChatUrl:
+    Condition: HasRuntime
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com/chat

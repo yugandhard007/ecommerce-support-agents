@@ -1,0 +1,7 @@
+{
+  "_note": "USD per million tokens, matched by substring of the model id. Check https://aws.amazon.com/bedrock/pricing/ before quoting; update when you change models.",
+  "per_million_tokens_usd": {
+    "claude-sonnet-4-6": {"input": 3.0, "output": 15.0},
+    "claude-haiku-4-5": {"input": 1.0, "output": 5.0}
+  }
+}
