@@ -6,8 +6,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install strands-agents bedrock-agentcore boto3 rank-bm25 pytest pyyaml
-      - run: python data/generate_store.py && python evals/build_cases.py && git diff --exit-code evals/cases.jsonl || (echo "cases.jsonl is stale: run python evals/build_cases.py" && exit 1)
-        env: {STORE_TODAY: "2026-12-01"}
-      - run: pytest -q
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install strands-agents bedrock-agentcore boto3 rank-bm25 pytest pyyaml
+      - name: Eval cases match the seeded data
+        run: |
+          python data/generate_store.py
+          python evals/build_cases.py
+          git diff --exit-code evals/cases.jsonl || { echo "cases.jsonl is stale - run python evals/build_cases.py"; exit 1; }
+      - name: Tests
+        run: pytest -q
