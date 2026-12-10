@@ -2,6 +2,10 @@
 
 A multi-agent customer-support desk for an online store, built with **Strands Agents** and deployed on **Amazon Bedrock AgentCore Runtime**. A supervisor routes each customer message to four specialist agents (orders, catalogue, policy, returns) that work against the store's data, apply refund rules in code, and open returns or cancellations only after the customer confirms.
 
+**Walk-through:** a short captioned tour of this case study ([full video](assets/walkthrough.mp4)).
+
+![Walk-through](assets/walkthrough.gif)
+
 The focus is on what a production support agent needs beyond a demo: **per-customer data isolation that does not depend on the model**, **deterministic money logic**, **confirmation before any write**, **long-term customer memory**, **traces**, and a **53-case eval suite** that measures task success, safety, latency and cost.
 
 ## What it does
